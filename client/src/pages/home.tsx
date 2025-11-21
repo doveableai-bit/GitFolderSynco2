@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Upload, FolderGit2, Github, ArrowRight, Lock, Unlock, Eye, EyeOff, CheckCircle2, Loader2, FileText, Folder, WifiOff, Wifi } from "lucide-react";
+import { Upload, FolderGit2, Github, ArrowRight, Lock, Unlock, Eye, EyeOff, CheckCircle2, Loader2, FileText, Folder, WifiOff, Wifi, Clock } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +37,7 @@ export default function Home() {
   const [gitignoreTemplate, setGitignoreTemplate] = useState("none");
   const [generateReadme, setGenerateReadme] = useState(false);
   const [projectDescription, setProjectDescription] = useState("");
+  const [updateExisting, setUpdateExisting] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [fileCount, setFileCount] = useState(0);
@@ -57,6 +59,7 @@ export default function Home() {
       formData.append("gitignoreTemplate", gitignoreTemplate);
       formData.append("generateReadme", String(generateReadme));
       formData.append("projectDescription", projectDescription);
+      formData.append("updateExisting", String(updateExisting));
 
       const filesArray = Array.from(selectedFiles);
       setFileCount(filesArray.length);
@@ -173,6 +176,7 @@ export default function Home() {
     setGitignoreTemplate("none");
     setGenerateReadme(false);
     setProjectDescription("");
+    setUpdateExisting(false);
     setSelectedFiles(null);
     setFileCount(0);
     setUploadProgress(0);
@@ -208,6 +212,24 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-2" data-testid="container-logo">
+              <FolderGit2 className="h-6 w-6 text-primary" data-testid="icon-logo" />
+              <span className="text-xl font-bold" data-testid="text-app-name">GitSync</span>
+            </div>
+            <Link href="/history" data-testid="link-history">
+              <Button variant="outline" className="gap-2" data-testid="button-view-history">
+                <Clock className="h-4 w-4" />
+                <span>View History</span>
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </header>
+
       {/* Hero Section */}
       <section className="relative bg-gradient-to-b from-primary/5 to-background border-b min-h-[60vh] flex items-center" data-testid="section-hero">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 w-full">
@@ -328,6 +350,19 @@ export default function Home() {
                       <p className="text-xs text-muted-foreground" data-testid="text-repo-name-hint">
                         Letters, numbers, dots, hyphens, and underscores only
                       </p>
+                    </div>
+
+                    {/* Update Existing Repository */}
+                    <div className="flex items-center gap-2" data-testid="field-update-existing">
+                      <Checkbox 
+                        id="update-existing" 
+                        checked={updateExisting}
+                        onCheckedChange={(checked) => setUpdateExisting(checked as boolean)}
+                        data-testid="checkbox-update-existing"
+                      />
+                      <Label htmlFor="update-existing" className="text-sm font-medium cursor-pointer">
+                        Update existing repository (if it exists)
+                      </Label>
                     </div>
 
                     {/* Public/Private Toggle */}

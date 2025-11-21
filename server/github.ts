@@ -24,6 +24,21 @@ export class GitHubService {
     }
   }
 
+  async checkRepositoryExists(name: string): Promise<{ exists: boolean; url?: string }> {
+    try {
+      const { data: repo } = await this.octokit.repos.get({
+        owner: this.owner,
+        repo: name,
+      });
+      return { exists: true, url: repo.html_url };
+    } catch (error: any) {
+      if (error.status === 404) {
+        return { exists: false };
+      }
+      throw new Error(`Failed to check repository: ${error.message}`);
+    }
+  }
+
   async createRepository(name: string, isPrivate: boolean) {
     try {
       const { data: repo } = await this.octokit.repos.createForAuthenticatedUser({
@@ -40,8 +55,61 @@ export class GitHubService {
     }
   }
 
-  async uploadFiles(repoName: string, files: GitHubFile[], commitMessage: string = "Initial commit via GitSync") {
+  async uploadFiles(repoName: string, files: GitHubFile[], commitMessage: string = "Initial commit via GitSync", updateMode: boolean = false) {
     try {
+      // Detect the default branch
+      let defaultBranch = "main";
+      let parentSha: string | undefined;
+      let branchExists = false;
+      let baseTreeSha: string | undefined;
+      let existingFiles: Set<string> | undefined;
+      
+      if (updateMode) {
+        try {
+          // Get repository info to find default branch
+          const { data: repo } = await this.octokit.repos.get({
+            owner: this.owner,
+            repo: repoName,
+          });
+          defaultBranch = repo.default_branch;
+        } catch (error: any) {
+          // Repository doesn't exist yet, will create with main
+        }
+      }
+      
+      // Check if default branch exists
+      try {
+        const { data: ref } = await this.octokit.git.getRef({
+          owner: this.owner,
+          repo: repoName,
+          ref: `heads/${defaultBranch}`,
+        });
+        parentSha = ref.object.sha;
+        branchExists = true;
+        
+        // If updating, get the current tree to track existing files for deletion
+        if (updateMode) {
+          const { data: commit } = await this.octokit.git.getCommit({
+            owner: this.owner,
+            repo: repoName,
+            commit_sha: parentSha,
+          });
+          baseTreeSha = commit.tree.sha;
+          
+          // Fetch the tree to get list of existing files
+          const { data: tree } = await this.octokit.git.getTree({
+            owner: this.owner,
+            repo: repoName,
+            tree_sha: baseTreeSha,
+            recursive: "true",
+          });
+          existingFiles = new Set(tree.tree.filter(item => item.type === "blob").map(item => item.path!));
+        }
+      } catch (error: any) {
+        // Branch doesn't exist, will create it
+        branchExists = false;
+      }
+
       // Create blobs for all files
       const blobs = await Promise.all(
         files.map(async (file) => {
@@ -60,31 +128,35 @@ export class GitHubService {
         })
       );
 
-      // Create a tree with all files
+      // Build tree entries
+      const treeEntries: Array<{ path: string; mode: string; type: string; sha: string | null }> = [...blobs];
+      
+      // If updating, add deletion entries for files that no longer exist
+      if (updateMode && existingFiles) {
+        const newFiles = new Set(files.map(f => f.path));
+        for (const existingFile of existingFiles) {
+          if (!newFiles.has(existingFile)) {
+            // Add entry with null SHA to delete the file
+            treeEntries.push({
+              path: existingFile,
+              mode: "100644",
+              type: "blob",
+              sha: null,
+            });
+          }
+        }
+      }
+
+      // Create a tree with all files (additions and deletions)
+      // If updating, use base_tree to enable deletions via sha:null
       const { data: tree } = await this.octokit.git.createTree({
         owner: this.owner,
         repo: repoName,
-        tree: blobs,
+        tree: treeEntries,
+        base_tree: updateMode && baseTreeSha ? baseTreeSha : undefined,
       });
 
-      // Check if main branch exists
-      let parentSha: string | undefined;
-      let branchExists = false;
-      
-      try {
-        const { data: ref } = await this.octokit.git.getRef({
-          owner: this.owner,
-          repo: repoName,
-          ref: "heads/main",
-        });
-        parentSha = ref.object.sha;
-        branchExists = true;
-      } catch (error: any) {
-        // Branch doesn't exist, will create it
-        branchExists = false;
-      }
-
-      // Create a commit
+      // Create a commit with proper parent reference
       const { data: commit } = await this.octokit.git.createCommit({
         owner: this.owner,
         repo: repoName,
@@ -93,20 +165,19 @@ export class GitHubService {
         parents: parentSha ? [parentSha] : [],
       });
 
-      // Create or update the main branch reference
+      // Create or update the default branch reference
       if (branchExists) {
         await this.octokit.git.updateRef({
           owner: this.owner,
           repo: repoName,
-          ref: "heads/main",
+          ref: `heads/${defaultBranch}`,
           sha: commit.sha,
-          force: true,
         });
       } else {
         await this.octokit.git.createRef({
           owner: this.owner,
           repo: repoName,
-          ref: "refs/heads/main",
+          ref: `refs/heads/${defaultBranch}`,
           sha: commit.sha,
         });
       }
@@ -117,10 +188,28 @@ export class GitHubService {
     }
   }
 
-  async syncRepository(repoName: string, isPrivate: boolean, files: GitHubFile[], commitMessage?: string) {
+  async syncRepository(repoName: string, isPrivate: boolean, files: GitHubFile[], commitMessage?: string, updateExisting: boolean = false) {
     await this.initialize();
-    const repo = await this.createRepository(repoName, isPrivate);
-    await this.uploadFiles(repoName, files, commitMessage);
-    return repo.html_url;
+    
+    let repoUrl: string;
+    
+    if (updateExisting) {
+      // Check if repository exists
+      const check = await this.checkRepositoryExists(repoName);
+      if (check.exists && check.url) {
+        repoUrl = check.url;
+      } else {
+        // Repository doesn't exist, create it
+        const repo = await this.createRepository(repoName, isPrivate);
+        repoUrl = repo.html_url;
+      }
+    } else {
+      // Create new repository
+      const repo = await this.createRepository(repoName, isPrivate);
+      repoUrl = repo.html_url;
+    }
+    
+    await this.uploadFiles(repoName, files, commitMessage, updateExisting);
+    return repoUrl;
   }
 }

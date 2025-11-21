@@ -1,14 +1,22 @@
-// Storage interface for future CRUD operations
-// Currently not used by GitSync MVP
+import { db } from "./db";
+import { syncHistory, type InsertSyncHistory, type SyncHistory } from "@shared/schema";
+import { desc } from "drizzle-orm";
 
 export interface IStorage {
-  // Add storage methods here as needed
+  // Sync history methods
+  addSyncHistory(data: InsertSyncHistory): Promise<SyncHistory>;
+  getAllSyncHistory(): Promise<SyncHistory[]>;
 }
 
-export class MemStorage implements IStorage {
-  constructor() {
-    // Initialize storage here
+export class DBStorage implements IStorage {
+  async addSyncHistory(data: InsertSyncHistory): Promise<SyncHistory> {
+    const [result] = await db.insert(syncHistory).values(data).returning();
+    return result;
+  }
+
+  async getAllSyncHistory(): Promise<SyncHistory[]> {
+    return db.select().from(syncHistory).orderBy(desc(syncHistory.createdAt));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DBStorage();
