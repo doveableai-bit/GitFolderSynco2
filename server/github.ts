@@ -40,7 +40,7 @@ export class GitHubService {
     }
   }
 
-  async uploadFiles(repoName: string, files: GitHubFile[]) {
+  async uploadFiles(repoName: string, files: GitHubFile[], commitMessage: string = "Initial commit via GitSync") {
     try {
       // Create blobs for all files
       const blobs = await Promise.all(
@@ -88,7 +88,7 @@ export class GitHubService {
       const { data: commit } = await this.octokit.git.createCommit({
         owner: this.owner,
         repo: repoName,
-        message: "Initial commit via GitSync",
+        message: commitMessage,
         tree: tree.sha,
         parents: parentSha ? [parentSha] : [],
       });
@@ -117,10 +117,10 @@ export class GitHubService {
     }
   }
 
-  async syncRepository(repoName: string, isPrivate: boolean, files: GitHubFile[]) {
+  async syncRepository(repoName: string, isPrivate: boolean, files: GitHubFile[], commitMessage?: string) {
     await this.initialize();
     const repo = await this.createRepository(repoName, isPrivate);
-    await this.uploadFiles(repoName, files);
+    await this.uploadFiles(repoName, files, commitMessage);
     return repo.html_url;
   }
 }

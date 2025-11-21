@@ -18,10 +18,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sync", upload.array("files"), async (req, res) => {
     try {
       // Validate request body
-      const { repoName, isPrivate, githubToken } = syncRequestSchema.parse({
+      const { repoName, isPrivate, githubToken, commitMessage } = syncRequestSchema.parse({
         repoName: req.body.repoName,
         isPrivate: req.body.isPrivate === "true",
         githubToken: req.body.githubToken,
+        commitMessage: req.body.commitMessage,
       });
 
       // Get uploaded files
@@ -49,7 +50,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const repoUrl = await githubService.syncRepository(
         repoName,
         isPrivate,
-        githubFiles
+        githubFiles,
+        commitMessage
       );
 
       res.json({

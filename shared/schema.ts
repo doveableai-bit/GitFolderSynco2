@@ -8,6 +8,7 @@ export const syncRequestSchema = z.object({
     .regex(/^[a-zA-Z0-9._-]+$/, "Repository name can only contain letters, numbers, dots, hyphens, and underscores"),
   isPrivate: z.boolean(),
   githubToken: z.string().min(1, "GitHub token is required"),
+  commitMessage: z.string().optional().default("Initial commit via GitSync"),
 });
 
 export type SyncRequest = z.infer<typeof syncRequestSchema>;

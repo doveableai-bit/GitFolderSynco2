@@ -16,6 +16,7 @@ export default function Home() {
   const [isPrivate, setIsPrivate] = useState(false);
   const [githubToken, setGithubToken] = useState("");
   const [showToken, setShowToken] = useState(false);
+  const [commitMessage, setCommitMessage] = useState("Initial commit via GitSync");
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [fileCount, setFileCount] = useState(0);
@@ -33,6 +34,7 @@ export default function Home() {
       formData.append("repoName", repoName);
       formData.append("isPrivate", String(isPrivate));
       formData.append("githubToken", githubToken);
+      formData.append("commitMessage", commitMessage);
 
       const filesArray = Array.from(selectedFiles);
       setFileCount(filesArray.length);
@@ -145,6 +147,7 @@ export default function Home() {
   const handleReset = () => {
     setRepoName("");
     setGithubToken("");
+    setCommitMessage("Initial commit via GitSync");
     setSelectedFiles(null);
     setFileCount(0);
     setUploadProgress(0);
@@ -363,6 +366,24 @@ export default function Home() {
                       </div>
                       <p className="text-xs text-muted-foreground" data-testid="text-token-hint">
                         Required permissions: repo (Full control of private repositories)
+                      </p>
+                    </div>
+
+                    {/* Commit Message */}
+                    <div className="space-y-2" data-testid="field-commit-message">
+                      <Label htmlFor="commit-message" className="text-sm font-medium">
+                        Commit Message
+                      </Label>
+                      <Input
+                        id="commit-message"
+                        placeholder="Initial commit via GitSync"
+                        value={commitMessage}
+                        onChange={(e) => setCommitMessage(e.target.value)}
+                        className="h-12"
+                        data-testid="input-commit-message"
+                      />
+                      <p className="text-xs text-muted-foreground" data-testid="text-commit-hint">
+                        Customize the commit message for your initial commit
                       </p>
                     </div>
 
