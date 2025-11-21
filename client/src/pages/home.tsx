@@ -8,8 +8,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
+
+const gitignoreTemplates = [
+  { value: "none", label: "None" },
+  { value: "node", label: "Node.js" },
+  { value: "react", label: "React" },
+  { value: "nextjs", label: "Next.js" },
+  { value: "python", label: "Python" },
+  { value: "django", label: "Django" },
+  { value: "java", label: "Java" },
+  { value: "go", label: "Go" },
+  { value: "rust", label: "Rust" },
+  { value: "dotnet", label: ".NET / C#" },
+];
 
 export default function Home() {
   const [repoName, setRepoName] = useState("");
@@ -17,6 +31,7 @@ export default function Home() {
   const [githubToken, setGithubToken] = useState("");
   const [showToken, setShowToken] = useState(false);
   const [commitMessage, setCommitMessage] = useState("Initial commit via GitSync");
+  const [gitignoreTemplate, setGitignoreTemplate] = useState("none");
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [fileCount, setFileCount] = useState(0);
@@ -35,6 +50,7 @@ export default function Home() {
       formData.append("isPrivate", String(isPrivate));
       formData.append("githubToken", githubToken);
       formData.append("commitMessage", commitMessage);
+      formData.append("gitignoreTemplate", gitignoreTemplate);
 
       const filesArray = Array.from(selectedFiles);
       setFileCount(filesArray.length);
@@ -148,6 +164,7 @@ export default function Home() {
     setRepoName("");
     setGithubToken("");
     setCommitMessage("Initial commit via GitSync");
+    setGitignoreTemplate("none");
     setSelectedFiles(null);
     setFileCount(0);
     setUploadProgress(0);
@@ -384,6 +401,30 @@ export default function Home() {
                       />
                       <p className="text-xs text-muted-foreground" data-testid="text-commit-hint">
                         Customize the commit message for your initial commit
+                      </p>
+                    </div>
+
+                    {/* .gitignore Template */}
+                    <div className="space-y-2" data-testid="field-gitignore-template">
+                      <Label htmlFor="gitignore-template" className="text-sm font-medium">
+                        .gitignore Template
+                      </Label>
+                      <Select value={gitignoreTemplate} onValueChange={setGitignoreTemplate}>
+                        <SelectTrigger id="gitignore-template" className="h-12" data-testid="select-gitignore-template">
+                          <SelectValue placeholder="Select a template" />
+                        </SelectTrigger>
+                        <SelectContent data-testid="select-gitignore-content">
+                          {gitignoreTemplates.map((template) => (
+                            <SelectItem key={template.value} value={template.value} data-testid={`option-gitignore-${template.value}`}>
+                              {template.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground" data-testid="text-gitignore-hint">
+                        {gitignoreTemplate === "none" 
+                          ? "No .gitignore file will be created" 
+                          : `Adds a ${gitignoreTemplates.find(t => t.value === gitignoreTemplate)?.label} .gitignore file`}
                       </p>
                     </div>
 

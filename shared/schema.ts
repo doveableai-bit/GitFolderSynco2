@@ -9,6 +9,7 @@ export const syncRequestSchema = z.object({
   isPrivate: z.boolean(),
   githubToken: z.string().min(1, "GitHub token is required"),
   commitMessage: z.string().optional().default("Initial commit via GitSync"),
+  gitignoreTemplate: z.string().optional().default("none"),
 });
 
 export type SyncRequest = z.infer<typeof syncRequestSchema>;

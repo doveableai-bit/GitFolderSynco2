@@ -5,6 +5,7 @@ import multer from "multer";
 import { GitHubService, type GitHubFile } from "./github";
 import { syncRequestSchema } from "@shared/schema";
 import { z } from "zod";
+import { gitignoreTemplates } from "./gitignore-templates";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -18,11 +19,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sync", upload.array("files"), async (req, res) => {
     try {
       // Validate request body
-      const { repoName, isPrivate, githubToken, commitMessage } = syncRequestSchema.parse({
+      const { repoName, isPrivate, githubToken, commitMessage, gitignoreTemplate } = syncRequestSchema.parse({
         repoName: req.body.repoName,
         isPrivate: req.body.isPrivate === "true",
         githubToken: req.body.githubToken,
         commitMessage: req.body.commitMessage,
+        gitignoreTemplate: req.body.gitignoreTemplate,
       });
 
       // Get uploaded files
@@ -42,6 +44,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           content: file.buffer.toString("base64"),
         };
       });
+
+      // Add .gitignore file if a template was selected
+      if (gitignoreTemplate && gitignoreTemplate !== "none" && gitignoreTemplates[gitignoreTemplate]) {
+        const gitignoreContent = gitignoreTemplates[gitignoreTemplate];
+        githubFiles.push({
+          path: ".gitignore",
+          content: Buffer.from(gitignoreContent).toString("base64"),
+        });
+      }
 
       // Initialize GitHub service with user's token
       const githubService = new GitHubService(githubToken);
