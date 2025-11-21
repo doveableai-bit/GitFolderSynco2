@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +34,8 @@ export default function Home() {
   const [showToken, setShowToken] = useState(false);
   const [commitMessage, setCommitMessage] = useState("Initial commit via GitSync");
   const [gitignoreTemplate, setGitignoreTemplate] = useState("none");
+  const [generateReadme, setGenerateReadme] = useState(false);
+  const [projectDescription, setProjectDescription] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [fileCount, setFileCount] = useState(0);
@@ -51,6 +55,8 @@ export default function Home() {
       formData.append("githubToken", githubToken);
       formData.append("commitMessage", commitMessage);
       formData.append("gitignoreTemplate", gitignoreTemplate);
+      formData.append("generateReadme", String(generateReadme));
+      formData.append("projectDescription", projectDescription);
 
       const filesArray = Array.from(selectedFiles);
       setFileCount(filesArray.length);
@@ -165,6 +171,8 @@ export default function Home() {
     setGithubToken("");
     setCommitMessage("Initial commit via GitSync");
     setGitignoreTemplate("none");
+    setGenerateReadme(false);
+    setProjectDescription("");
     setSelectedFiles(null);
     setFileCount(0);
     setUploadProgress(0);
@@ -426,6 +434,40 @@ export default function Home() {
                           ? "No .gitignore file will be created" 
                           : `Adds a ${gitignoreTemplates.find(t => t.value === gitignoreTemplate)?.label} .gitignore file`}
                       </p>
+                    </div>
+
+                    {/* README Generation */}
+                    <div className="space-y-3" data-testid="field-readme-generation">
+                      <div className="flex items-center gap-2">
+                        <Checkbox 
+                          id="generate-readme" 
+                          checked={generateReadme}
+                          onCheckedChange={(checked) => setGenerateReadme(checked as boolean)}
+                          data-testid="checkbox-generate-readme"
+                        />
+                        <Label htmlFor="generate-readme" className="text-sm font-medium cursor-pointer">
+                          Generate README.md
+                        </Label>
+                      </div>
+                      {generateReadme && (
+                        <div className="space-y-2 pl-6" data-testid="container-readme-options">
+                          <Label htmlFor="project-description" className="text-sm font-medium">
+                            Project Description (optional)
+                          </Label>
+                          <Textarea
+                            id="project-description"
+                            placeholder="Describe your project..."
+                            value={projectDescription}
+                            onChange={(e) => setProjectDescription(e.target.value)}
+                            className="resize-none text-sm"
+                            rows={3}
+                            data-testid="textarea-project-description"
+                          />
+                          <p className="text-xs text-muted-foreground" data-testid="text-readme-hint">
+                            README will include project name, description, and file structure
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Upload Zone */}
